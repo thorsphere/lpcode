@@ -8,8 +8,6 @@ package lpcode
 
 // Import packages
 import (
-	"strings" // Build the declaration block.
-
 	"github.com/thorsphere/tserr" // Construct validation and lookup errors.
 )
 
@@ -35,33 +33,29 @@ func (code *Code) TestVarDecl(tv []TestVar) *Code {
 		return code
 	}
 
-	// Accumulate the complete block before appending it to code.
-	var block strings.Builder
 	// Write the block comment and opening line.
-	block.WriteString("// test variables\nvar (\n")
+	code.source.WriteString("// test variables\nvar (\n")
 	// Write the declarations in slice order.
 	for _, v := range tv {
-		// Write the name and its separator.
-		block.WriteString(v.N)
+		// Write the name.
+		code.source.WriteString(v.N)
 		// Separate the name from the type.
-		block.WriteByte(' ')
+		code.source.WriteByte(' ')
 		// Write the declared type.
-		block.WriteString(v.T)
+		code.source.WriteString(v.T)
 		// Separate the type from the initializer.
-		block.WriteString(" = ")
+		code.source.WriteString(" = ")
 		// Write the initializer as supplied.
-		block.WriteString(v.V)
+		code.source.WriteString(v.V)
 		// Introduce the type comment.
-		block.WriteString(" // test variable of type ")
+		code.source.WriteString(" // test variable of type ")
 		// Write the type in the comment.
-		block.WriteString(v.T)
+		code.source.WriteString(v.T)
 		// End the declaration line.
-		block.WriteByte('\n')
+		code.source.WriteByte('\n')
 	}
 	// End the block with a blank line.
-	block.WriteString(")\n\n")
-	// Append the entire block to the existing source.
-	code.c += block.String()
+	code.source.WriteString(")\n\n")
 	// Return the receiver for fluent calls.
 	return code
 }
