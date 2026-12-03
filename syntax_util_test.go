@@ -1,39 +1,32 @@
-// Copyright (c) 2023-2026 thorsphere.
-// All Rights Reserved. Use is governed by the Functional Source License v1.1
-// (FSL-1.1-ALv2) that can be found in the LICENSE file.
+// Required Notice: Copyright (c) 2023-2026 thorsphere (https://thorsphere.com)
+//
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Use is governed by the PolyForm Noncommercial License 1.0.0 that can be
+// found in the LICENSE.md file. Any use not permitted by the license requires a separate license.
+
 package lpcode_test
 
-// Import Go packages lpcode, tserr and tsfio
+// Import packages
 import (
-	// testing
-
-	"github.com/thorsphere/lpcode" // lpcode
-	"github.com/thorsphere/tserr"  // tserr
-	"github.com/thorsphere/tsfio"  // tsfio
+	"github.com/thorsphere/lpcode" // Build Go source fragments.
+	"github.com/thorsphere/tserr"  // Add context to test failures.
+	"github.com/thorsphere/tsfio"  // Compare formatted source with golden files.
 )
 
-// evalCode evaluates the source code of c by comparing the source code
-// with the associated golden file for test case tc. The function returns
-// an error if the source code does not match the contents of the golden file.
-func evalCode(
-	c *lpcode.Code,
-	tc string,
-) error {
-	// Return an error if c is nil
-	if c == nil {
-		return tserr.NilPtr()
+// evalCode formats c in place and compares it with the golden file for tc.
+// It returns an error if formatting or comparison fails.
+func evalCode(c *lpcode.Code, tc string) error {
+	// Format once before comparing, letting Format reject a nil receiver.
+	if err := c.Format(); err != nil {
+		// Identify the case that could not be formatted.
+		return tserr.Op(&tserr.OpArgs{Op: "format golden case", Fn: tc, Err: err})
 	}
-	// Format the retrieved code
-	if e := c.Format(); e != nil {
-		// The test fails if Format returns an error
-		return e
+	// Compare the formatted result with the fixture.
+	if err := tsfio.EvalGoldenFile(&tsfio.Testcase{Name: tc, Data: c.String()}); err != nil {
+		// Identify the case that failed golden comparison.
+		return tserr.Op(&tserr.OpArgs{Op: "compare golden case", Fn: tc, Err: err})
 	}
-	// Evaluate the retrieved code with the golden file
-	if e := tsfio.EvalGoldenFile(&tsfio.Testcase{Name: tc, Data: c.String()}); e != nil {
-		// The test fails if the retrieved code does not match the contents of the golden file
-		return e
-	}
-	// Return nil
+	// Report a successful comparison.
 	return nil
 }
 
