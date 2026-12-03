@@ -1,14 +1,17 @@
-// Copyright (c) 2023-2026 thorsphere.
-// All Rights Reserved. Use is governed by the Functional Source License v1.1
-// (FSL-1.1-ALv2) that can be found in the LICENSE file.
+// Required Notice: Copyright (c) 2023-2026 thorsphere (https://thorsphere.com)
+//
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Use is governed by the PolyForm Noncommercial License 1.0.0 that can be
+// found in the LICENSE.md file. Any use not permitted by the license requires a separate license.
+
 package lpcode_test
 
-// Import Go standard library package testing as well as lpcode and tserr
+// Import packages
 import (
-	"testing" // testing
+	"testing" // Run unit tests.
 
-	"github.com/thorsphere/lpcode" // lpcode
-	"github.com/thorsphere/tserr"  // tserr
+	"github.com/thorsphere/lpcode" // Exercise the public builder API.
+	"github.com/thorsphere/tserr"  // Report nil-contract mismatches.
 )
 
 // TestTestVariablesNil tests Testvariables to return nil in case
@@ -18,7 +21,7 @@ func TestTestVariablesNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Testvariables does not return nil.
 	if n := c.TestVarDecl([]lpcode.TestVar{}); n != nil {
-		t.Error(tserr.NilExpected("Testvariables"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "TestVarDecl"}))
 	}
 }
 
@@ -29,7 +32,7 @@ func TestShortVarDeclNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if ShortVarDecl does not return nil.
 	if n := c.ShortVarDecl(&lpcode.ShortVarDeclArgs{}); n != nil {
-		t.Error(tserr.NilExpected("ShortVarDecl"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "ShortVarDecl"}))
 	}
 }
 
@@ -40,7 +43,7 @@ func TestIdentNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Ident does not return nil.
 	if n := c.Ident(""); n != nil {
-		t.Error(tserr.NilExpected("Ident"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Ident"}))
 	}
 }
 
@@ -51,7 +54,7 @@ func TestListNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if List does not return nil.
 	if n := c.List(); n != nil {
-		t.Error(tserr.NilExpected("List"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "List"}))
 	}
 }
 
@@ -62,7 +65,7 @@ func TestListlnNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Listln does not return nil.
 	if n := c.Listln(); n != nil {
-		t.Error(tserr.NilExpected("Listln"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Listln"}))
 	}
 }
 
@@ -73,7 +76,7 @@ func TestParamEndlnNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if ParamEndln does not return nil.
 	if n := c.ParamEndln(); n != nil {
-		t.Error(tserr.NilExpected("ParamEndln"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "ParamEndln"}))
 	}
 }
 
@@ -84,7 +87,7 @@ func TestCallNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Call does not return nil.
 	if n := c.Call(""); n != nil {
-		t.Error(tserr.NilExpected("Call"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Call"}))
 	}
 }
 
@@ -95,7 +98,7 @@ func TestLineCommentNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if LineComment does not return nil.
 	if n := c.LineComment(""); n != nil {
-		t.Error(tserr.NilExpected("LineComment"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "LineComment"}))
 	}
 }
 
@@ -106,7 +109,7 @@ func TestTypeStructNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if TypeStruct does not return nil.
 	if n := c.TypeStruct(""); n != nil {
-		t.Error(tserr.NilExpected("TypeStruct"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "TypeStruct"}))
 	}
 }
 
@@ -115,7 +118,7 @@ func TestTypeStructNil(t *testing.T) {
 func TestStringNil(t *testing.T) {
 	// Declare c as type *Code and assign nil
 	var c *lpcode.Code = nil
-	// The test fails if Ident does not return an empty string.
+	// The test fails if String does not return an empty string.
 	if n := c.String(); n != "" {
 		t.Error(tserr.NotEqual(&tserr.NotEqualArgs{X: n, Y: ""}))
 	}
@@ -128,7 +131,7 @@ func TestParamEndNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if ParamEnd does not return nil.
 	if n := c.ParamEnd(); n != nil {
-		t.Error(tserr.NilExpected("ParamEnd"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "ParamEnd"}))
 	}
 }
 
@@ -139,7 +142,7 @@ func TestFuncEndNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if FuncEnd does not return nil.
 	if n := c.FuncEnd(); n != nil {
-		t.Error(tserr.NilExpected("FuncEnd"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "FuncEnd"}))
 	}
 }
 
@@ -150,7 +153,7 @@ func TestBlockEndNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if BlockEnd does not return nil.
 	if n := c.BlockEnd(); n != nil {
-		t.Error(tserr.NilExpected("BlockEnd"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "BlockEnd"}))
 	}
 }
 
@@ -161,18 +164,40 @@ func TestKeyedElementNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if KeyedElement does not return nil.
 	if n := c.KeyedElement(&lpcode.KeyedElementArgs{}); n != nil {
-		t.Error(tserr.NilExpected("KeyedElement"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "KeyedElement"}))
 	}
 }
 
-// TestVarSpecNil tests VarSpec to return nil in case
-// *Code is nil. The test fails if VarSpec does not return nil.
+// TestVarSpecNil checks that VarSpec rejects nil inputs without changing the source.
 func TestVarSpecNil(t *testing.T) {
-	// Declare c as type *Code and assign nil
-	var c *lpcode.Code = nil
-	// The test fails if VarSpec does not return nil.
-	if n := c.VarSpec(&lpcode.VarSpecArgs{}); n != nil {
-		t.Error(tserr.NilExpected("VarSpec"))
+	// Use existing source to detect accidental writes in the nil-argument case.
+	const raw = "existing source\n"
+	// Define nil receiver and argument combinations.
+	tests := []struct {
+		name string              // The nil input being checked.
+		code *lpcode.Code        // The builder to call.
+		args *lpcode.VarSpecArgs // The variable specification to pass.
+		want string              // The source expected to remain unchanged.
+	}{
+		{"nil receiver", nil, &lpcode.VarSpecArgs{}, ""},
+		{"nil argument", lpcode.NewCode().Ident(raw), nil, raw},
+		{"both nil", nil, nil, ""},
+	}
+	// Check each input combination independently.
+	for _, tc := range tests {
+		// Run the nil-input case.
+		t.Run(tc.name, func(t *testing.T) {
+			// Require VarSpec to return nil rather than panic.
+			if got := tc.code.VarSpec(tc.args); got != nil {
+				// Report any non-nil result.
+				t.Errorf("VarSpec() returned %p, want nil", got)
+			}
+			// Ensure the call did not write anything.
+			if got := tc.code.String(); got != tc.want {
+				// Report unexpected source changes.
+				t.Errorf("String() = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -183,18 +208,18 @@ func TestSelFieldNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if SelField does not return nil.
 	if n := c.SelField(&lpcode.SelArgs{}); n != nil {
-		t.Error(tserr.NilExpected("SelField"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "SelField"}))
 	}
 }
 
-// TestSelMethodNil tests SelMethod to return nil in case
-// *Code is nil. The test fails if SelMethod does not return nil.
+// TestSelMethodNil checks that SelMethod returns nil on a nil receiver.
 func TestSelMethodNil(t *testing.T) {
 	// Declare c as type *Code and assign nil
 	var c *lpcode.Code = nil
-	// The test fails if SelField does not return nil.
+	// Require a nil result from SelMethod.
 	if n := c.SelMethod(&lpcode.SelArgs{}); n != nil {
-		t.Error(tserr.NilExpected("SelMethod"))
+		// Report a non-nil result.
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "SelMethod"}))
 	}
 }
 
@@ -203,34 +228,31 @@ func TestSelMethodNil(t *testing.T) {
 func TestTestVariablesNil2(t *testing.T) {
 	// The test fails if Testvariables does not return nil.
 	if n := lpcode.NewCode().TestVarDecl(nil); n != nil {
-		t.Error(tserr.NilExpected("Testvariables"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "TestVarDecl"}))
 	}
 }
 
-// TestShortVarDeclNil2 tests ShortVarDecl to return nil in case
-// a is nil. The test fails if ShortVarDecl dows not return nil.
+// TestShortVarDeclNil2 checks that ShortVarDecl returns nil for a nil argument.
 func TestShortVarDeclNil2(t *testing.T) {
 	// The test fails if ShortVarDecl does not return nil.
 	if n := lpcode.NewCode().ShortVarDecl(nil); n != nil {
-		t.Error(tserr.NilExpected("ShortVarDecl"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "ShortVarDecl"}))
 	}
 }
 
-// TestSelFieldNil2 tests SelField to return nil in case
-// a is nil. The test fails if SelField dows not return nil.
+// TestSelFieldNil2 checks that SelField returns nil for a nil argument.
 func TestSelFieldNil2(t *testing.T) {
 	// The test fails if SelField does not return nil.
 	if n := lpcode.NewCode().SelField(nil); n != nil {
-		t.Error(tserr.NilExpected("SelField"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "SelField"}))
 	}
 }
 
-// TestSelMethodNil2 tests SelMethod to return nil in case
-// a is nil. The test fails if SelMethod dows not return nil.
+// TestSelMethodNil2 checks that SelMethod returns nil for a nil argument.
 func TestSelMethodNil2(t *testing.T) {
 	// The test fails if SelMethod does not return nil.
 	if n := lpcode.NewCode().SelMethod(nil); n != nil {
-		t.Error(tserr.NilExpected("SelMethod"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "SelMethod"}))
 	}
 }
 
@@ -239,16 +261,15 @@ func TestSelMethodNil2(t *testing.T) {
 func TestKeyedElementNil2(t *testing.T) {
 	// The test fails if KeyedElement does not return nil.
 	if n := lpcode.NewCode().KeyedElement(nil); n != nil {
-		t.Error(tserr.NilExpected("KeyedElement"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "KeyedElement"}))
 	}
 }
 
-// TestFunc1 tests Func1 to return nil in case
-// a is nil. The test fails if Func1 does not return nil.
+// TestFunc1Nil checks that Func1 returns nil for a nil argument.
 func TestFunc1Nil(t *testing.T) {
 	// The test fails if Func1 does not return nil.
 	if n := lpcode.NewCode().Func1(nil); n != nil {
-		t.Error(tserr.NilExpected("Func1"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Func1"}))
 	}
 }
 
@@ -259,7 +280,7 @@ func TestFunc1Nil2(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Func1 does not return nil.
 	if n := c.Func1(&lpcode.Func1Args{}); n != nil {
-		t.Error(tserr.NilExpected("Func1"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Func1"}))
 	}
 }
 
@@ -270,7 +291,7 @@ func TestAssignmentNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Assignment does not return nil in case code is nil.
 	if n := c.Assignment(&lpcode.AssignmentArgs{}); n != nil {
-		t.Error(tserr.NilExpected("Assignment"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Assignment"}))
 	}
 }
 
@@ -279,7 +300,7 @@ func TestAssignmentNil(t *testing.T) {
 func TestAssignmentNil2(t *testing.T) {
 	// The test fails if Assignment does not return nil in case a is nil.
 	if n := lpcode.NewCode().Assignment(nil); n != nil {
-		t.Error(tserr.NilExpected("Assignment"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Assignment"}))
 	}
 }
 
@@ -290,18 +311,17 @@ func TestReturnNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Return does not return nil.
 	if n := c.Return(); n != nil {
-		t.Error(tserr.NilExpected("Return"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Return"}))
 	}
 }
 
-// TestIfNil tests If to return an empty string in case
-// *Code is nil. The test fails if Code does not return nil.
+// TestIfNil checks that If returns nil on a nil receiver.
 func TestIfNil(t *testing.T) {
 	// Declare c as type *Code and assign nil.
 	var c *lpcode.Code = nil
 	// The test fails if If does not return nil.
 	if n := c.If(&lpcode.IfArgs{}); n != nil {
-		t.Error(tserr.NilExpected("If"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "If"}))
 	}
 }
 
@@ -310,16 +330,15 @@ func TestIfNil(t *testing.T) {
 func TestIfNil2(t *testing.T) {
 	// The test fails if If does not return nil.
 	if n := lpcode.NewCode().If(nil); n != nil {
-		t.Error(tserr.NilExpected("If"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "If"}))
 	}
 }
 
-// TestIfErrNil2 tests If to return nil in case
-// a is nil. The test fails if If does not return nil.
+// TestIfErrNil2 checks that IfErr returns nil for a nil argument.
 func TestIfErrNil2(t *testing.T) {
 	// The test fails if If does not return nil.
 	if n := lpcode.NewCode().IfErr(nil); n != nil {
-		t.Error(tserr.NilExpected("IfErr"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "IfErr"}))
 	}
 }
 
@@ -330,7 +349,7 @@ func TestIfErrNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if IfErr does not return nil.
 	if n := c.IfErr(&lpcode.IfErrArgs{}); n != nil {
-		t.Error(tserr.NilExpected("IfErr"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "IfErr"}))
 	}
 }
 
@@ -341,7 +360,7 @@ func TestCompositeLitNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if CompositeLit does not return nil.
 	if n := c.CompositeLit(""); n != nil {
-		t.Error(tserr.NilExpected("CompositeLit"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "CompositeLit"}))
 	}
 }
 
@@ -352,17 +371,17 @@ func TestAddrNil(t *testing.T) {
 	var c *lpcode.Code = nil
 	// The test fails if Addr does not return nil.
 	if n := c.Addr(); n != nil {
-		t.Error(tserr.NilExpected("Addr"))
+		t.Error(tserr.NilExpected(&tserr.NilExpectedArgs{Op: "Addr"}))
 	}
 }
 
-// TestFormatNil tests Format to return nil in case
-// *Code is nil. The test fails if Format does not return nil.
+// TestFormatNil checks that Format returns an error on a nil receiver.
 func TestFormatNil(t *testing.T) {
 	// Declare c as type *Code and assign nil
 	var c *lpcode.Code = nil
-	// The test fails if Format does not return nil.
-	if n := c.Format(); n == nil {
+	// Require an error from Format.
+	if err := c.Format(); err == nil {
+		// Report the missing error.
 		t.Error(tserr.NilFailed("Format"))
 	}
 }
