@@ -1,21 +1,25 @@
-// Copyright (c) 2023-2026 thorsphere.
-// All Rights Reserved. Use is governed by the Functional Source License v1.1
-// (FSL-1.1-ALv2) that can be found in the LICENSE file.
+// Required Notice: Copyright (c) 2023-2026 thorsphere (https://thorsphere.com)
+//
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Use is governed by the PolyForm Noncommercial License 1.0.0 that can be
+// found in the LICENSE.md file. Any use not permitted by the license requires a separate license.
+
 package lpcode
 
-// Import Go standard library packages and tserr
+// Import packages
 import (
-	"fmt"       // fmt
-	"go/format" // format
+	"go/format" // Format Go source fragments.
+	"strings"   // Accumulate source fragments efficiently.
 
-	"github.com/thorsphere/tserr" // tserr
+	"github.com/thorsphere/tserr" // Report validation and formatting errors.
 )
 
-// Code contains the source code as string. The stored source code is amended by using
-// its methods. The source code can be retrieved with String and formatted
-// with Format.
+// Code is a fluent builder for Go source text. Its zero value is an empty builder.
+// Builder methods append text in place and return the receiver on success.
+// String returns the raw text; Format applies Go syntax formatting without type checking.
+// Do not copy a Code after first use; pass it by pointer instead.
 type Code struct {
-	c string // the source code
+	source strings.Builder // The accumulated source text.
 }
 
 // NewCode returns a pointer to a new Code instance.
@@ -34,7 +38,16 @@ func (code *Code) String() string {
 		return ""
 	}
 	// Return the source code as string
-	return code.c
+	return code.source.String()
+}
+
+// appendFragments appends each fragment to code in order without joining them first.
+func (code *Code) appendFragments(fragments ...string) {
+	// Write each fragment directly into the builder.
+	for _, fragment := range fragments {
+		// Append the fragment verbatim.
+		code.source.WriteString(fragment)
+	}
 }
 
 // LineComment adds a line comment and a new line to code: // c\n. The comment is provided by argument c.
@@ -44,7 +57,7 @@ func (code *Code) LineComment(c string) *Code {
 		return nil
 	}
 	// Add a line comment and a new line to code
-	code.c += fmt.Sprintf("// %v\n", c)
+	code.appendFragments("// ", c, "\n")
 	// Return code
 	return code
 }
@@ -56,7 +69,7 @@ func (code *Code) FuncEnd() *Code {
 		return nil
 	}
 	// Add a block end and two new lines to code
-	code.c += "}\n\n"
+	code.source.WriteString("}\n\n")
 	// Return code
 	return code
 }
@@ -68,7 +81,7 @@ func (code *Code) BlockEnd() *Code {
 		return nil
 	}
 	// Add a block ending to code
-	code.c += "}\n"
+	code.source.WriteString("}\n")
 	// Return code
 	return code
 }
@@ -81,7 +94,7 @@ func (code *Code) Call(n string) *Code {
 		return nil
 	}
 	// Add a function call to code
-	code.c += fmt.Sprintf("%v(", n)
+	code.appendFragments(n, "(")
 	// Return code
 	return code
 }
@@ -93,7 +106,7 @@ func (code *Code) ParamEndln() *Code {
 		return nil
 	}
 	// Add a parameters ending and a new line to code
-	code.c += ")\n"
+	code.source.WriteString(")\n")
 	// Return code
 	return code
 }
@@ -105,14 +118,17 @@ func (code *Code) ParamEnd() *Code {
 		return nil
 	}
 	// Add parameters ending to code
-	code.c += ")"
+	code.source.WriteByte(')')
 	// Return code
 	return code
 }
 
 // Func1Args contains the configuration for the generation of a function declaration with Func1.
 type Func1Args struct {
-	Name, Var, Type, Return string
+	Name   string // The function name.
+	Var    string // The parameter name.
+	Type   string // The parameter type.
+	Return string // The result fragment, or empty if there are no results.
 }
 
 // Func1 adds a function declaration with one parameter to code: func Name(Var Type) Return {\n.
@@ -127,7 +143,7 @@ func (code *Code) Func1(a *Func1Args) *Code {
 		return nil
 	}
 	// Add a function declaration with one parameter to code.
-	code.c += fmt.Sprintf("func %v(%v %v) %v {\n", a.Name, a.Var, a.Type, a.Return)
+	code.appendFragments("func ", a.Name, "(", a.Var, " ", a.Type, ") ", a.Return, " {\n")
 	// Return code
 	return code
 }
@@ -140,26 +156,28 @@ func (code *Code) TypeStruct(n string) *Code {
 		return nil
 	}
 	// Add a type declaration for a struct type to code
-	code.c += fmt.Sprintf("type %v struct {\n", n)
+	code.appendFragments("type ", n, " struct {\n")
 	// Return code
 	return code
 }
 
 // VarSpecArgs contains the identifier Ident and type Type to generate
-// a variable specification with VarSpec
+// a variable specification with VarSpec.
 type VarSpecArgs struct {
-	Ident, Type string
+	Ident string // The variable or field name.
+	Type  string // The variable or field type.
 }
 
-// VarSpec adds a variable specification to code: Ident Type\n. The identifier and type
-// is provided by a.
+// VarSpec appends Ident, a space, Type, and a newline to code.
+// It returns nil without appending anything if code or a is nil.
 func (code *Code) VarSpec(a *VarSpecArgs) *Code {
-	// Return nil in case code is nil
-	if code == nil {
+	// Reject a nil receiver or argument before writing.
+	if code == nil || a == nil {
+		// Return nil without changing the builder.
 		return nil
 	}
 	// Add a variable specification to code
-	code.c += fmt.Sprintf("%v %v\n", a.Ident, a.Type)
+	code.appendFragments(a.Ident, " ", a.Type, "\n")
 	// Return code
 	return code
 }
@@ -171,7 +189,7 @@ func (code *Code) List() *Code {
 		return nil
 	}
 	// Add an identifier list to code
-	code.c += ", "
+	code.source.WriteString(", ")
 	// Return code
 	return code
 }
@@ -183,13 +201,15 @@ func (code *Code) Listln() *Code {
 		return nil
 	}
 	// Add an identifier list and a new line to code
-	code.c += ",\n"
+	code.source.WriteString(",\n")
 	// Return code
 	return code
 }
 
+// SelArgs describes a selector for SelField or SelMethod.
 type SelArgs struct {
-	Val, Sel string
+	Val string // The expression to select from.
+	Sel string // The field or method name.
 }
 
 // SelField adds a field selector to code: val.sel. The value val and selector sel are
@@ -204,7 +224,7 @@ func (code *Code) SelField(a *SelArgs) *Code {
 		return nil
 	}
 	// Add a field selector to code
-	code.c += fmt.Sprintf("%v.%v", a.Val, a.Sel)
+	code.appendFragments(a.Val, ".", a.Sel)
 	// Return code
 	return code
 }
@@ -221,7 +241,7 @@ func (code *Code) SelMethod(a *SelArgs) *Code {
 		return nil
 	}
 	// Add a method selector to code
-	code.c += fmt.Sprintf("%v.%v(", a.Val, a.Sel)
+	code.appendFragments(a.Val, ".", a.Sel, "(")
 	// Return code
 	return code
 }
@@ -229,7 +249,9 @@ func (code *Code) SelMethod(a *SelArgs) *Code {
 // IfArgs contains the left and right hand side expressions and the operator to generate
 // an if statement with If.
 type IfArgs struct {
-	ExprLeft, ExprRight, Operator string
+	ExprLeft  string // The left operand.
+	ExprRight string // The right operand.
+	Operator  string // The operator between the operands.
 }
 
 // If adds an if statement to code: if ExprLeft Operator ExprRight {\n.
@@ -245,13 +267,15 @@ func (code *Code) If(a *IfArgs) *Code {
 		return nil
 	}
 	// Add an if statement to code
-	code.c += fmt.Sprintf("if %v %v %v {\n", a.ExprLeft, a.Operator, a.ExprRight)
+	code.appendFragments("if ", a.ExprLeft, " ", a.Operator, " ", a.ExprRight, " {\n")
 	// Return code
 	return code
 }
 
+// IfErrArgs describes an error expression and comparison for IfErr.
 type IfErrArgs struct {
-	Method, Operator string
+	Method   string // The expression assigned to err.
+	Operator string // The operator used to compare err with nil.
 }
 
 // IfErr adds an if statement for error handling to code: if err := Method; err Operator nil {\n.
@@ -266,7 +290,7 @@ func (code *Code) IfErr(a *IfErrArgs) *Code {
 		return nil
 	}
 	// Add an if statement for error handling to code
-	code.c += fmt.Sprintf("if err := %v; err %v nil {\n", a.Method, a.Operator)
+	code.appendFragments("if err := ", a.Method, "; err ", a.Operator, " nil {\n")
 	// Return code
 	return code
 }
@@ -278,7 +302,7 @@ func (code *Code) Return() *Code {
 		return nil
 	}
 	// Add the return statement to code
-	code.c += "return "
+	code.source.WriteString("return ")
 	// Return code
 	return code
 }
@@ -290,7 +314,7 @@ func (code *Code) Addr() *Code {
 		return nil
 	}
 	// Add an address operator to code
-	code.c += "&"
+	code.source.WriteByte('&')
 	// Return code
 	return code
 }
@@ -302,20 +326,21 @@ func (code *Code) Ident(n string) *Code {
 		return nil
 	}
 	// Add identifier n to code
-	code.c += n
+	code.source.WriteString(n)
 	// Return code
 	return code
 }
 
 // AssignmentArgs contains the left and right hand side expressions
-// to generate an assignment with Assignment
+// to generate an assignment with Assignment.
 type AssignmentArgs struct {
-	ExprLeft, ExprRight string
+	ExprLeft  string // The assignment target.
+	ExprRight string // The expression to assign.
 }
 
 // Assignment adds an assignment to code: ExprLeft = ExprRight.
 // The left and right hand side expressions are provided by a.
-// It returns nil if code is nil.
+// It returns nil if code or a is nil.
 func (code *Code) Assignment(a *AssignmentArgs) *Code {
 	// Return nil in case code is nil
 	if code == nil {
@@ -326,28 +351,28 @@ func (code *Code) Assignment(a *AssignmentArgs) *Code {
 		return nil
 	}
 	// Add an assignment to code
-	code.c += fmt.Sprintf("%v = %v", a.ExprLeft, a.ExprRight)
+	code.appendFragments(a.ExprLeft, " = ", a.ExprRight)
 	// Return code
 	return code
 }
 
-// CompositeLit adds the beginning of a composite literal to code: LiteralType{\n.
-// The literal type is provided by argument LiteralType.
-func (code *Code) CompositeLit(LiteralType string) *Code {
+// CompositeLit appends literalType and an opening brace to code, without a newline.
+func (code *Code) CompositeLit(literalType string) *Code {
 	// Return nil in case code is nil
 	if code == nil {
 		return nil
 	}
 	// Add the beginning of a composite literal to code
-	code.c += fmt.Sprintf("%v{", LiteralType)
+	code.appendFragments(literalType, "{")
 	// Return code
 	return code
 }
 
 // ShortVarDeclArgs contains the identifier Ident and expression Expr to generate
-// a short variable declaration with ShortVarDecl
+// a short variable declaration with ShortVarDecl.
 type ShortVarDeclArgs struct {
-	Ident, Expr string
+	Ident string // The identifier fragment on the left of :=.
+	Expr  string // The expression fragment on the right of :=.
 }
 
 // ShortVarDecl generates a short variable declaration: Ident := Expr\n. The identifier
@@ -362,15 +387,16 @@ func (code *Code) ShortVarDecl(a *ShortVarDeclArgs) *Code {
 		return nil
 	}
 	// Add a short variable declaration to code
-	code.c += fmt.Sprintf("%v := %v\n", a.Ident, a.Expr)
+	code.appendFragments(a.Ident, " := ", a.Expr, "\n")
 	// Return code
 	return code
 }
 
 // KeyedElementArgs contains the key Key and element Elem to generate
-// a keyed element of a composite literal with KeyedElement
+// a keyed element of a composite literal with KeyedElement.
 type KeyedElementArgs struct {
-	Key, Elem string
+	Key  string // The element key.
+	Elem string // The element expression.
 }
 
 // KeyedElement generates a keyed element of a composite literal: Key: Element,\n. The key and element
@@ -385,29 +411,31 @@ func (code *Code) KeyedElement(a *KeyedElementArgs) *Code {
 		return nil
 	}
 	// Add keyed element of a composite literal to code
-	code.c += fmt.Sprintf("%v: %v,\n", a.Key, a.Elem)
+	code.appendFragments(a.Key, ": ", a.Elem, ",\n")
 	// Return code
 	return code
 }
 
-// Format formats the source code in code in canonical gfmt style.
-// It uses Source from the go/format package. Format returns an error
-// if code is nil or if go/format returns an error.
+// Format applies go/format.Source to code without type checking.
+// It returns an error if code is nil or formatting fails. On failure, it does not change the text.
 func (code *Code) Format() error {
-	// Return an error in cae code is nil
+	// Return an error if code is nil.
 	if code == nil {
+		// Report the nil receiver.
 		return tserr.NilPtr()
 	}
 	// Convert source code into a slice of bytes
-	b := []byte(code.c)
+	b := []byte(code.source.String())
 	// Format the source code using Source from the go/format package
 	o, e := format.Source(b)
 	// Return an error in case Source fails
 	if e != nil {
 		return tserr.Op(&tserr.OpArgs{Op: "format source", Fn: "code", Err: e})
 	}
-	// Convert the formatted source code to string and store it in code
-	code.c = string(o)
+	// Discard the old buffer only after formatting succeeds.
+	code.source.Reset()
+	// Store the formatted text so future fragments append to it.
+	code.source.Write(o)
 	// Return nil
 	return nil
 }
