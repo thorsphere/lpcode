@@ -1,61 +1,63 @@
-// Package lpcode provides a simple and fluent API for programmatic Go code generation.
-// It consists of two main components:
+// Required Notice: Copyright (c) 2023-2026 thorsphere (https://thorsphere.com)
 //
-//   - Code: A builder for constructing Go source code strings using method chaining.
-//     The Code type offers a wide range of methods for generating common Go syntax
-//     including function declarations, struct types, control flow statements, variable
-//     declarations, composite literals, and more. It supports formatting via go/format.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Use is governed by the PolyForm Noncommercial License 1.0.0 that can be
+// found in the LICENSE.md file. Any use not permitted by the license requires a separate license.
+
+// Package lpcode provides tools for generating Go source text.
 //
-//   - Codefile: A utility for managing the lifecycle of code files. It handles creating
-//     new files, appending header/footer templates, writing Code content, and formatting
-//     the final output. It integrates with the tsfio package for file operations and
-//     tserr for consistent error handling.
+// [Code] is a fluent builder for Go source fragments. Its zero value is ready
+// to use. [Code.String] returns the raw text, and [Code.Format] formats it in
+// place. [TestVar] describes test variables for declaration generation.
 //
-// The package is designed primarily to support the tserrgen code generator but can be
-// used for other code generation tasks. It does not perform syntax validation; the
-// generated code should be validated by go/format or other tools.
+// [Codefile] writes generated source to disk. Use [NewCodefile] to prepare the
+// output path, then call [Codefile.StartFile] to create or truncate the file and
+// append its header, [Codefile.WriteCode] to append raw source, and
+// [Codefile.FinishFile] to append the footer and format the result.
 //
-// Copyright (c) 2023-2026 thorsphere.
-// All Rights Reserved. Use is governed by the Functional Source License v1.1
-// (FSL-1.1-ALv2) that can be found in the LICENSE file.
+// The .header and .footer templates are required. For each suffix, lookup
+// first appends it to the output path. If that path is absent, lookup appends
+// the suffix to the original filename, resolving relative paths against the
+// working directory. Generation is not transactional: a failed step can leave
+// the output changed.
+//
+// Formatting uses go/format. It can detect syntax errors but does not
+// type-check or compile the generated source.
 package lpcode
 
-// Import standard library packages, tserr and tsfio.
+// Import packages
 import (
-	"fmt"
-	"go/format" // format
+	"fmt"       // Import fmt to describe paths in errors.
+	"go/format" // Import format to format Go source.
 
-	"github.com/thorsphere/tserr" // tserr
-	"github.com/thorsphere/tsfio" // tsfio
+	"github.com/thorsphere/tserr" // Import tserr for structured errors.
+	"github.com/thorsphere/tsfio" // Import tsfio for path validation and file operations.
 )
 
-// Codefile represents a code file with a filename fn and filepath fp.
-// It provides methods to start, write and finish the code file.
+// Codefile manages a generated Go source file. Use NewCodefile to initialize it,
+// then call StartFile, WriteCode, and FinishFile. Generation is not transactional.
 type Codefile struct {
-	fn tsfio.Filename // filename
-	fp tsfio.Filename // filepath which includes the filename and the directory path
+	fn tsfio.Filename // The original filename used for template fallback.
+	fp tsfio.Filename // The joined output path.
 }
 
-// Constants for the header and footer file suffixes.
+// The template suffixes identify the required header and footer files.
 const (
-	headerSuffix = ".header"
-	footerSuffix = ".footer"
+	headerSuffix = ".header" // The suffix for the template prepended to the source.
+	footerSuffix = ".footer" // The suffix for the template appended to the source.
 )
 
-// NewCodefile creates a new Codefile with the given directory name dn and filename fn.
-// It returns a pointer to the created Codefile and an error if any occurs during the creation
-// process otherwise nil.
+// NewCodefile returns a Codefile for the validated path formed by joining dn and
+// fn. It does not create the output file or check directory containment.
 func NewCodefile(dn tsfio.Directory, fn tsfio.Filename) (*Codefile, error) {
 	// Create the file path by joining the directory name and filename using tsfio.Path.
 	f, err := tsfio.Path(dn, fn)
 	// Return nil and an error if the file path cannot be created.
 	if err != nil {
-		return nil, tserr.Op(&tserr.OpArgs{Op: "Path", Fn: string(dn) + string(fn), Err: err})
+		return nil, tserr.Op(&tserr.OpArgs{Op: "Path", Fn: fmt.Sprintf("%q + %q", dn, fn), Err: err})
 	}
-	// Create a new Codefile with the created file path and the given filename.
-	cf := &Codefile{fp: f, fn: fn}
-	// Return the created Codefile and nil.
-	return cf, nil
+	// Keep both paths for output and template lookup.
+	return &Codefile{fp: f, fn: fn}, nil
 }
 
 // Filepath returns the file path of the Codefile. It returns an empty string
@@ -69,12 +71,9 @@ func (cf *Codefile) Filepath() tsfio.Filename {
 	return cf.fp
 }
 
-// StartFile starts the code file by resetting the file and appending the header file.
-// It checks if the header file exists in the codefile path.
-// If it does not exist in the codefile path, it checks if it exists in the current directory.
-// If the header file does not exist in either location, it returns an error.
-// Finally, it appends the header file to the code file using tsfio.AppendFile
-// It returns an error if any occurs during the process otherwise nil.
+// StartFile creates or truncates the output, then appends the required header.
+// It tries the output path plus .header first, then the original filename plus
+// .header if the first path is absent. A missing header leaves the output empty.
 func (cf *Codefile) StartFile() error {
 	// Return an error if the Codefile is nil.
 	if cf == nil {
@@ -85,23 +84,12 @@ func (cf *Codefile) StartFile() error {
 		return tserr.Op(&tserr.OpArgs{Op: "ResetFile", Fn: string(cf.fp), Err: e})
 	}
 
-	// Find the header file using the findFile method. If an error occurs, return an error.
-	fh, err := cf.findFile(headerSuffix)
-	if err != nil {
-		return tserr.Op(&tserr.OpArgs{Op: "findFile", Fn: string(cf.fn + headerSuffix), Err: err})
-	}
-
-	// Append the header file to the code file using tsfio.AppendFile.
-	if e := tsfio.AppendFile(&tsfio.Append{FileA: cf.fp, FileI: fh}); e != nil {
-		// If an error occurs, return an error.
-		return tserr.Op(&tserr.OpArgs{Op: "AppendFile", Fn: string(cf.fp), Err: e})
-	}
-	// Return nil if the file is started successfully.
-	return nil
+	// Append the header only after the reset succeeds.
+	return cf.appendTemplate(headerSuffix)
 }
 
-// WriteCode writes the source code of c to the code file.
-// It returns an error if any occurs during the process otherwise nil.
+// WriteCode appends the raw source of c to the output, creating the file if
+// needed. It returns an error if c or cf is nil or the write fails.
 func (cf *Codefile) WriteCode(c *Code) error {
 	// Return an error if the Codefile is nil.
 	if cf == nil {
@@ -116,24 +104,18 @@ func (cf *Codefile) WriteCode(c *Code) error {
 	return tsfio.WriteStr(cf.fp, c.String())
 }
 
-// FinishFile finishes the code file by appending the footer file and formatting the code file.
-// It returns an error if any occurs during the process otherwise nil.
+// FinishFile appends the required footer and formats the output. It tries the
+// output path plus .footer first, then the original filename plus .footer if
+// the first path is absent. A parse error leaves the footer appended.
 func (cf *Codefile) FinishFile() error {
 	// Return an error if the Codefile is nil.
 	if cf == nil {
 		return tserr.NilPtr()
 	}
 
-	// Find the footer file using the findFile method. If an error occurs, return an error.
-	fe, err := cf.findFile(footerSuffix)
-	if err != nil {
-		return tserr.Op(&tserr.OpArgs{Op: "findFile", Fn: string(cf.fn + footerSuffix), Err: err})
-	}
-
-	// Append the footer file to the code file using tsfio.AppendFile.
-	if e := tsfio.AppendFile(&tsfio.Append{FileA: cf.fp, FileI: fe}); e != nil {
-		// If an error occurs, return an error.
-		return tserr.Op(&tserr.OpArgs{Op: "AppendFile", Fn: string(cf.fp), Err: e})
+	// Format only if the footer was appended successfully.
+	if err := cf.appendTemplate(footerSuffix); err != nil {
+		return err
 	}
 	// Format the code file.
 	if e := cf.Format(); e != nil {
@@ -144,55 +126,47 @@ func (cf *Codefile) FinishFile() error {
 	return nil
 }
 
-// findFile checks if a file with the given suffix exists in the codefile path or in the current directory.
-// It returns the file path of the found file and an error if any occurs during the process otherwise nil.
-func (cf *Codefile) findFile(suffix tsfio.Filename) (tsfio.Filename, error) {
-	// Return an error if the Codefile is nil.
-	if cf == nil {
-		return "", tserr.NilPtr()
+// appendTemplate appends the required template identified by suffix for an
+// initialized Codefile, without retrying with a fallback on an append error.
+func (cf *Codefile) appendTemplate(suffix tsfio.Filename) error {
+	// Resolve the template before appending it.
+	fn, err := cf.findTemplate(suffix)
+	// Return the lookup error without appending anything.
+	if err != nil {
+		return tserr.Op(&tserr.OpArgs{Op: "findTemplate", Fn: string(cf.fn + suffix), Err: err})
 	}
-
-	var (
-		exists bool  = false
-		e      error = nil
-	)
-
-	// Append the header file suffix to the codefile path.
-	fn := cf.fp + suffix
-
-	// Check if the header file exists in the codefile path using tsfio.ExistsFile.
-	if exists, e = tsfio.ExistsFile(fn); e != nil {
-		// Return an error if any error occurs during the check.
-		return "", tserr.Op(&tserr.OpArgs{Op: "ExistsFile", Fn: string(fn), Err: e})
+	// Append the selected template and report failures against the destination.
+	if err := tsfio.AppendFile(&tsfio.Append{FileA: cf.fp, FileI: fn}); err != nil {
+		return tserr.Op(&tserr.OpArgs{Op: "AppendFile", Fn: string(cf.fp), Err: err})
 	}
+	// Report success after the append completes.
+	return nil
+}
 
-	// If it exists in the codefile path, return the file path.
-	if exists {
-		return fn, nil
+// findTemplate returns the first existing path for suffix on an initialized
+// Codefile, checking the output-side path before the original filename.
+func (cf *Codefile) findTemplate(suffix tsfio.Filename) (tsfio.Filename, error) {
+	// Try the original filename only if the output-side path is absent.
+	for _, fn := range [...]tsfio.Filename{cf.fp + suffix, cf.fn + suffix} {
+		// Check whether this candidate is present.
+		exists, err := tsfio.ExistsFile(fn)
+		// A lookup failure is not evidence that the template is absent.
+		if err != nil {
+			return "", tserr.Op(&tserr.OpArgs{Op: "ExistsFile", Fn: string(fn), Err: err})
+		}
+		// Select the first present candidate; AppendFile validates its type.
+		if exists {
+			return fn, nil
+		}
 	}
-
-	// If it does not exist, append the header file suffix to the code filename.
-	fn = cf.fn + suffix
-
-	// Check if the header file exists in the current directory using tsfio.ExistsFile.
-	if exists, e = tsfio.ExistsFile(fn); e != nil {
-		// Return an error if any error occurs during the check.
-		return "", tserr.Op(&tserr.OpArgs{Op: "ExistsFile", Fn: string(fn), Err: e})
-	}
-
-	// If it does not exist in the current directory, return an error.
-	if !exists {
-		return "", tserr.NotExistent(fmt.Sprintf("%s or %s", string(fn), string(cf.fp+suffix)))
-	}
-
-	// If it exists in the current directory, return the file path.
-	return fn, nil
+	// Report both candidate paths when neither exists.
+	return "", tserr.NotExistent(fmt.Sprintf("%s or %s", cf.fn+suffix, cf.fp+suffix))
 }
 
 // String returns the contents of the code file as a string. It returns an empty string
 // if the Codefile is nil or if any error occurs during reading the file.
 func (cf *Codefile) String() string {
-	// Return an error if the Codefile is nil.
+	// Return an empty string if the Codefile is nil.
 	if cf == nil {
 		return ""
 	}
@@ -200,7 +174,7 @@ func (cf *Codefile) String() string {
 	// Read the contents of the code file using tsfio.ReadFile.
 	i, e := tsfio.ReadFile(cf.fp)
 
-	// If an error occurs, return the error.
+	// Return an empty string if the read fails.
 	if e != nil {
 		return ""
 	}
@@ -209,8 +183,8 @@ func (cf *Codefile) String() string {
 	return string(i)
 }
 
-// Format formats the code file using the go/format package.
-// It returns an error if any occurs during the formatting process otherwise nil.
+// Format rewrites the output using go/format. A parse error leaves the output
+// unchanged; a write error may leave it truncated or partially written.
 func (cf *Codefile) Format() error {
 	// Return an error if the Codefile is nil.
 	if cf == nil {
